@@ -1,6 +1,6 @@
 name: Version para Mac
-# Construye la version de Mac y la agrega a la ultima version publicada.
-# Usa equipos Mac Intel (macos-13), que suelen tener mas disponibilidad que los Apple Silicon.
+# Construye la version de Mac en un equipo Linux (los equipos Mac de GitHub no estaban disponibles)
+# y la agrega a la ultima version publicada. Firma ad-hoc con rcodesign.
 on:
   push:
     branches: [main]
@@ -10,27 +10,36 @@ permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-13
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: npx electron-builder --mac dir --universal
+      - run: npx electron-builder --mac dir --arm64 -c.mac.identity=null
+      - run: npx electron-builder --mac dir --x64 -c.mac.identity=null
+      - name: Instalar rcodesign
+        run: |
+          V=0.29.0
+          curl -fsSL -o rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$V/apple-codesign-$V-x86_64-unknown-linux-musl.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  rc.tgz" | sha256sum -c -
+          tar xzf rc.tgz && mv apple-codesign-$V-x86_64-unknown-linux-musl/rcodesign /usr/local/bin/
       - name: Firmar (ad-hoc) y empaquetar
         run: |
-          APP="$(ls -d dist/mac-universal/*.app | head -1)"
-          codesign --force --deep --sign - "$APP"
           mkdir -p out
-          ditto -c -k --keepParent "$APP" out/Gestion-juridica-PC-mac.zip
-          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Gestión jurídica PC" -srcfolder dmg -ov -format UDZO out/Gestion-juridica-PC-mac.dmg
+          for pair in "mac-arm64:AppleSilicon" "mac:Intel"; do
+            d="${pair%%:*}"; n="${pair##*:}"
+            APP="$(ls -d dist/$d/*.app | head -1)"
+            rcodesign sign "$APP"
+            (cd "dist/$d" && zip -qry "../../out/Gestion-juridica-PC-mac-$n.zip" *.app)
+          done
+          ls -la out
       - name: Agregar a la version publicada
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           TAG="v$(node -p "require('./package.json').version")"
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D out
           grep -v 'Gestion-juridica-PC-mac' out/SHA256SUMS.txt > out/s.txt || true
-          (cd out && shasum -a 256 Gestion-juridica-PC-mac.zip Gestion-juridica-PC-mac.dmg >> s.txt && mv s.txt SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release upload "$TAG" out/Gestion-juridica-PC-mac.zip out/Gestion-juridica-PC-mac.dmg out/SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
+          (cd out && sha256sum Gestion-juridica-PC-mac-AppleSilicon.zip Gestion-juridica-PC-mac-Intel.zip >> s.txt && mv s.txt SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release upload "$TAG" out/Gestion-juridica-PC-mac-AppleSilicon.zip out/Gestion-juridica-PC-mac-Intel.zip out/SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
