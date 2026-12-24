@@ -100,5 +100,6 @@ window.gjHost = {
   checkUpdate: () => call('update:check'),
   installUpdate: () => call('update:install'),
   version: () => call('app:version'),
+  openData: () => call('openData'),
   onUpdate: cb => ipcRenderer.on('gj-update', (_e, d) => cb(d))
 };

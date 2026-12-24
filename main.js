@@ -115,7 +115,7 @@ ipcMain.handle('save', async (_e, name, data) => {
 if (process.env.GJ_TEST) {
   app.setPath('userData', process.env.GJ_TEST);
   app.whenReady().then(() => setTimeout(async () => {
-    win.webContents.on('console-message', (_e, l, m) => console.log('[page]', m));
+    win.webContents.on('console-message', (e) => console.log('[page]', e.message, e.sourceId||'', e.lineNumber||''));
     const r = await win.webContents.executeJavaScript(process.env.GJ_JS || 'document.title');
     console.log('RESULT', JSON.stringify(r));
     const img = await win.webContents.capturePage();
@@ -193,4 +193,5 @@ function runInstaller(relaunch) {
 ipcMain.handle('update:check', async () => { await checkUpdates(true); return true; });
 ipcMain.handle('update:install', async () => { if (runInstaller(true)) setTimeout(() => app.exit(0), 300); return true; });
 ipcMain.handle('app:version', async () => app.getVersion());
+ipcMain.handle('openData', async () => { await shell.openPath(DATA()); return true; });
 app.on('before-quit', () => { if (pending) runInstaller(false); });
