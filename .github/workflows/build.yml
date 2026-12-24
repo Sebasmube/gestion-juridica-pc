@@ -1,0 +1,73 @@
+name: Construir y publicar
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm ci
+      - run: npx electron-builder --win dir --x64
+      - name: Preparar ejecutable e icono
+        run: |
+          mv "dist/win-unpacked/Gestión jurídica PC.exe" dist/win-unpacked/GestionJuridicaPC.exe
+          node seticon.mjs dist/win-unpacked/GestionJuridicaPC.exe
+      - run: makensis -V2 installer.nsi
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/Instalar-Gestion-juridica-PC.exe }
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder --linux AppImage --x64
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/Gestion-juridica-PC-x86_64.AppImage }
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder --mac dir --universal
+      - name: Firmar (ad-hoc) y empaquetar
+        run: |
+          APP="$(ls -d dist/mac-universal/*.app | head -1)"
+          codesign --force --deep --sign - "$APP"
+          mkdir -p out
+          ditto -c -k --keepParent "$APP" out/Gestion-juridica-PC-mac.zip
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Gestión jurídica PC" -srcfolder dmg -ov -format UDZO out/Gestion-juridica-PC-mac.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: out/* }
+  publicar:
+    needs: [windows, linux, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Huellas SHA-256
+        run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Gestión jurídica PC ${{ github.ref_name }}
+          make_latest: true
+          files: files/*
+          body: |
+            Descargas:
+            - Windows: Instalar-Gestion-juridica-PC.exe
+            - macOS (Intel y Apple Silicon): Gestion-juridica-PC-mac.dmg
+            - Linux: Gestion-juridica-PC-x86_64.AppImage
+
+            El programa se actualiza solo cuando sale una versión nueva. Tus datos se conservan.

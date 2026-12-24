@@ -1,0 +1,87 @@
+{
+  "name": "gestion-juridica-pc",
+  "productName": "Gestión jurídica PC",
+  "version": "1.1.0",
+  "description": "Gestión jurídica: peticiones, tutelas, demandas, Ministerio del Trabajo y cuentas de cobro",
+  "main": "main.js",
+  "author": "Gestión jurídica",
+  "scripts": {
+    "start": "electron .",
+    "build:linux": "electron-builder --linux AppImage --x64",
+    "build:mac": "electron-builder --mac dir --universal",
+    "build:win-dir": "electron-builder --win dir --x64"
+  },
+  "build": {
+    "appId": "co.gestionjuridica.pc",
+    "productName": "Gestión jurídica PC",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**",
+      "icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gestión jurídica PC",
+      "artifactName": "Instalar-Gestion-juridica-PC-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "public.app-category.productivity",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "Office",
+      "artifactName": "Gestion-juridica-PC-x86_64.AppImage",
+      "maintainer": "Gestión jurídica",
+      "synopsis": "Gestión de casos jurídicos laborales"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "resedit": "^2.0.3"
+  },
+  "gjUpdate": {
+    "owner": "Sebasmube",
+    "repo": "gestion-juridica-pc"
+  },
+  "homepage": "https://github.com/Sebasmube/gestion-juridica-pc",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sebasmube/gestion-juridica-pc.git"
+  },
+  "license": "UNLICENSED"
+}
