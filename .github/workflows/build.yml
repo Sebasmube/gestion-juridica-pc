@@ -3,7 +3,7 @@ name: Construir y publicar
 on:
   push:
     branches: [main]
-    paths: ['package.json']
+    paths: ['package.json', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: write
