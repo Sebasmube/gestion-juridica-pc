@@ -73,28 +73,3 @@ jobs:
             - Linux: Gestion-juridica-PC-x86_64.AppImage
 
             El programa se actualiza solo cuando sale una versión nueva. Tus datos se conservan.
-  mac:
-    needs: [version, publicar]
-    if: needs.version.outputs.nueva == 'si'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci
-      - run: npx electron-builder --mac dir --universal
-      - name: Firmar (ad-hoc) y empaquetar
-        run: |
-          APP="$(ls -d dist/mac-universal/*.app | head -1)"
-          codesign --force --deep --sign - "$APP"
-          mkdir -p out
-          ditto -c -k --keepParent "$APP" out/Gestion-juridica-PC-mac.zip
-          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Gestión jurídica PC" -srcfolder dmg -ov -format UDZO out/Gestion-juridica-PC-mac.dmg
-      - name: Agregar a la versión publicada
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          TAG='${{ needs.version.outputs.tag }}'
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D out
-          (cd out && shasum -a 256 Gestion-juridica-PC-mac.zip Gestion-juridica-PC-mac.dmg >> SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release upload "$TAG" out/Gestion-juridica-PC-mac.zip out/Gestion-juridica-PC-mac.dmg out/SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"

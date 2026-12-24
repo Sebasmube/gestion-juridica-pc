@@ -1,0 +1,36 @@
+name: Version para Mac
+# Construye la version de Mac y la agrega a la ultima version publicada.
+# Usa equipos Mac Intel (macos-13), que suelen tener mas disponibilidad que los Apple Silicon.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-13
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder --mac dir --universal
+      - name: Firmar (ad-hoc) y empaquetar
+        run: |
+          APP="$(ls -d dist/mac-universal/*.app | head -1)"
+          codesign --force --deep --sign - "$APP"
+          mkdir -p out
+          ditto -c -k --keepParent "$APP" out/Gestion-juridica-PC-mac.zip
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Gestión jurídica PC" -srcfolder dmg -ov -format UDZO out/Gestion-juridica-PC-mac.dmg
+      - name: Agregar a la version publicada
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D out
+          grep -v 'Gestion-juridica-PC-mac' out/SHA256SUMS.txt > out/s.txt || true
+          (cd out && shasum -a 256 Gestion-juridica-PC-mac.zip Gestion-juridica-PC-mac.dmg >> s.txt && mv s.txt SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release upload "$TAG" out/Gestion-juridica-PC-mac.zip out/Gestion-juridica-PC-mac.dmg out/SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
