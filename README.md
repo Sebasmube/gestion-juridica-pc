@@ -31,5 +31,5 @@ El programa busca versiones nuevas al abrirse y cada 6 horas. Cuando hay una, la
 SHA-256 y se instala al pulsar *Actualizar ahora* o al cerrar la app. Antes guarda una copia de tus datos.
 
 ## Publicar una versión nueva
-Sube el número de versión en `package.json` e `installer.nsi`, crea una etiqueta `vX.Y.Z` y súbela.
-GitHub Actions construye los tres instaladores y los publica.
+Sube el número de versión en `package.json` (y en `installer.nsi`) y súbelo a la rama main.
+GitHub Actions construye los tres instaladores y publica la versión nueva.

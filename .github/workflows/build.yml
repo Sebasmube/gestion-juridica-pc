@@ -1,12 +1,29 @@
 name: Construir y publicar
+# Se publica sola cada vez que cambia la versión en package.json (rama main)
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      nueva: ${{ steps.v.outputs.nueva }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "nueva=no" >> "$GITHUB_OUTPUT"; else echo "nueva=si" >> "$GITHUB_OUTPUT"; fi
   windows:
+    needs: version
+    if: needs.version.outputs.nueva == 'si'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +40,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/Instalar-Gestion-juridica-PC.exe }
   linux:
+    needs: version
+    if: needs.version.outputs.nueva == 'si'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +52,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist/Gestion-juridica-PC-x86_64.AppImage }
   mac:
+    needs: version
+    if: needs.version.outputs.nueva == 'si'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: out/* }
   publicar:
-    needs: [windows, linux, mac]
+    needs: [version, windows, linux, mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -60,8 +81,9 @@ jobs:
         run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Gestión jurídica PC ${{ github.ref_name }}
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Gestión jurídica PC ${{ needs.version.outputs.tag }}
           make_latest: true
           files: files/*
           body: |
