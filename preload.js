@@ -101,5 +101,13 @@ window.gjHost = {
   installUpdate: () => call('update:install'),
   version: () => call('app:version'),
   openData: () => call('openData'),
-  onUpdate: cb => ipcRenderer.on('gj-update', (_e, d) => cb(d))
+  onUpdate: cb => ipcRenderer.on('gj-update', (_e, d) => cb(d)),
+  outlook: {
+    status: () => call('ms:status'),
+    login: id => call('ms:login', id),
+    logout: () => call('ms:logout'),
+    messages: since => call('ms:messages', since),
+    attachments: id => call('ms:attachments', id),
+    setLast: iso => call('ms:setLast', iso)
+  }
 };

@@ -3,7 +3,7 @@ ManifestDPIAware true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !define APPNAME "Gestión jurídica PC"
-!define VERSION "1.2.0"
+!define VERSION "1.3.0"
 !define EXE "GestionJuridicaPC.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\GestionJuridicaPC"
 Name "${APPNAME}"
@@ -13,7 +13,7 @@ InstallDirRegKey HKCU "Software\GestionJuridicaPC" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
-VIProductVersion "1.2.0.0"
+VIProductVersion "1.3.0.0"
 VIAddVersionKey /LANG=1034 "ProductName" "${APPNAME}"
 VIAddVersionKey /LANG=1034 "FileDescription" "Instalador de ${APPNAME}"
 VIAddVersionKey /LANG=1034 "FileVersion" "${VERSION}"

@@ -1,15 +1,13 @@
 {
   "name": "gestion-juridica-pc",
   "productName": "Gestión jurídica PC",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Gestión jurídica: peticiones, tutelas, demandas, Ministerio del Trabajo y cuentas de cobro",
   "main": "main.js",
   "author": "Gestión jurídica",
   "scripts": {
-    "start": "electron .",
-    "build:linux": "electron-builder --linux AppImage --x64",
-    "build:mac": "electron-builder --mac dir --universal",
-    "build:win-dir": "electron-builder --win dir --x64"
+    "prepare-app": "node prepare.js",
+    "dist": "node prepare.js && electron-builder --win nsis --x64"
   },
   "build": {
     "appId": "co.gestionjuridica.pc",
